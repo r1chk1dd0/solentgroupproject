@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Team Formation Hub</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary': '#4f46e5', // Indigo-600
+                        'secondary': '#0d9488', // Teal-600
+                        'accent': '#10b981', // Emerald-500 for success
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f7f9fb;
+        }
+        .container-card {
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .container-card:hover {
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+        }
+        .loading-dot {
+            animation: bounce 1s infinite alternate;
+        }
+        .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-8px); }
+        }
+        /* Custom scrollbar for the member list */
+        #completedMembersList {
+            max-height: 400px;
+            overflow-y: auto;
+            scrollbar-width: thin; /* Firefox */
+            scrollbar-color: #4f46e5 #e5e7eb; /* Firefox */
+        }
+        #completedMembersList::-webkit-scrollbar {
+            width: 8px;
+        }
+        #completedMembersList::-webkit-scrollbar-thumb {
+            background-color: #4f46e5;
+            border-radius: 10px;
+        }
+        #completedMembersList::-webkit-scrollbar-track {
+            background: #e5e7eb;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen flex items-start justify-center font-sans">
+
+    <div class="w-full max-w-6xl space-y-8">
+        <header class="text-center py-4 bg-white rounded-2xl shadow-xl">
+            <h1 class="text-4xl font-extrabold text-gray-900">AI-Powered Team Grouping <span class="text-primary">Hub</span></h1>
+            <p class="text-gray-500 mt-2 text-lg">Use the power of semantics to form optimally matched Computer Science project teams.</p>
+        </header>
+
+        <!-- Main Two-Column Layout -->
+        <div class="md:grid md:grid-cols-3 gap-8">
+            
+            <!-- Left Column: Form & Results (Takes 2/3 width) -->
+            <div class="md:col-span-2 space-y-8">
+                
+                <!-- Input Form Card -->
+                <div class="container-card bg-white p-6 sm:p-8 rounded-2xl space-y-6">
+
+                    <!-- Real-time Status -->
+                    <div class="flex flex-col sm:flex-row justify-between items-center pb-4 border-b border-gray-100">
+                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                            <span class="font-semibold text-gray-800">Your User ID:</span>
+                            <span id="displayUserId" class="truncate bg-gray-200 px-2 py-1 rounded-md text-xs sm:text-sm font-mono">... loading ...</span>
+                        </div>
+                        <div class="mt-3 sm:mt-0 text-3xl font-bold text-gray-800" id="memberCountStatus">
+                            <span class="text-secondary">0</span> / 30 Members Entered
+                        </div>
+                    </div>
+
+                    <!-- Form Section -->
+                    <div id="inputFormContainer">
+                        <h2 class="text-2xl font-bold text-primary mb-5 border-l-4 border-primary pl-3">1. Submit Your Profile</h2>
+                        <form id="memberForm" class="space-y-6">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="firstName" class="block text-sm font-medium text-gray-700">First Name</label>
+                                    <input type="text" id="firstName" required class="mt-1 w-full p-3 border border-gray-300 rounded-xl focus:ring-primary focus:border-primary transition duration-150" placeholder="e.g., Grace">
+                                </div>
+                                <div>
+                                    <label for="lastName" class="block text-sm font-medium text-gray-700">Last Name</label>
+                                    <input type="text" id="lastName" required class="mt-1 w-full p-3 border border-gray-300 rounded-xl focus:ring-primary focus:border-primary transition duration-150" placeholder="e.g., Hopper">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label for="interestText" class="block text-sm font-medium text-gray-700 mb-2">Detailed Interests (Max 200 Characters)</label>
+                                <textarea 
+                                    id="interestText" 
+                                    required 
+                                    maxlength="200"
+                                    class="mt-1 w-full p-3 border border-gray-300 rounded-xl focus:ring-primary focus:border-primary transition duration-150 shadow-inner" 
+                                    placeholder="e.g., I'm focused on developing lightweight deep learning models for edge devices, specifically for real-time video analysis and optimization."
+                                ></textarea>
+                                <p class="text-xs text-gray-500 mt-1">Be specific! The more detail you provide about your specializations (e.g., 'Phishing detection', 'Cloud security', 'Generative AI'), the better the grouping will be.</p>
+                            </div>
+
+                            <button type="submit" id="submitBtn" class="w-full px-6 py-3 bg-primary text-white text-lg font-semibold rounded-xl hover:bg-indigo-700 transition duration-300 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-primary focus:ring-opacity-50 disabled:opacity-50">
+                                Save My Profile
+                            </button>
+                            <p id="formMessage" class="mt-2 text-sm text-center font-medium"></p>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Grouping Action and Results Card -->
+                <div class="container-card bg-white p-6 sm:p-8 rounded-2xl space-y-6">
+                    <h2 class="text-2xl font-bold text-secondary mb-5 border-l-4 border-secondary pl-3">2. Generate Optimal Teams</h2>
+                    <button onclick="formGroups()" id="groupBtn" class="w-full px-6 py-3 bg-secondary text-white text-lg font-semibold rounded-xl hover:bg-teal-700 transition duration-300 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-secondary focus:ring-opacity-50 disabled:opacity-50" disabled>
+                        Form Optimized Groups (Waiting for minimum 6 people...)
+                    </button>
+                    
+                    <div id="loadingIndicator" class="hidden mt-4 text-center text-secondary font-medium">
+                        Analyzing profiles...
+                        <span class="loading-dot inline-block w-3 h-3 mx-1 bg-secondary rounded-full"></span>
+                        <span class="loading-dot inline-block w-3 h-3 mx-1 bg-secondary rounded-full"></span>
+                        <span class="loading-dot inline-block w-3 h-3 mx-1 bg-secondary rounded-full"></span>
+                    </div>
+
+                    <div id="groupResults" class="mt-6">
+                        <!-- Results will be displayed here -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Completed Members List (Takes 1/3 width) -->
+            <div class="md:col-span-1 space-y-4 pt-8 md:pt-0">
+                <div class="container-card bg-white p-6 rounded-2xl">
+                    <h3 class="text-xl font-bold text-gray-800 border-b pb-3 mb-4">✅ Submitted Profiles</h3>
+                    <ul id="completedMembersList" class="space-y-2 divide-y divide-gray-100">
+                        <li class="text-gray-500 italic text-sm">No profiles submitted yet...</li>
+                    </ul>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, getDocs, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Constants and Global Variables
+        const TARGET_MEMBERS = 30; 
+        const MIN_MEMBERS_FOR_GROUPING = 6; 
+        const NUMBER_OF_GROUPS = 6;
+        const MAX_INTEREST_LENGTH = 200; 
+        
+        // 🚨 IMPORTANT: YOUR GEMINI API KEY 🚨
+        const apiKey = "AIzaSyAj46miZSi6SagcN2bjTlt-h20gg0xl_Rg"; 
+
+        // -------------------------------------------------------------------------
+        // YOUR FIREBASE CONFIGURATION (Confirmed and included)
+        const YOUR_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyB_uIztDc_GA0UvRbVLJ4aaWjz6kQE5As0",
+            authDomain: "group-project-24b59.firebaseapp.com",
+            projectId: "group-project-24b59",
+            storageBucket: "group-project-24b59.firebasestorage.app",
+            messagingSenderId: "717077291007",
+            appId: "1:717077291007:web:a8699d5526022533db11ca"
+        };
+        const YOUR_APP_ID_CONTEXT = "group-project-24b59-formatter";
+        // -------------------------------------------------------------------------
+
+        // Use the manual configuration for deployment
+        const firebaseConfig = YOUR_FIREBASE_CONFIG;
+        const appId = YOUR_APP_ID_CONTEXT;
+
+        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        const MEMBER_COLLECTION_PATH = `artifacts/${appId}/public/data/group_members`;
+        const GROUP_RESULT_DOC_PATH = `artifacts/${appId}/public/data/final_groups/latest`;
+
+        let db;
+        let auth;
+        let userId = null;
+        
+        // DOM Elements
+        const displayUserIdEl = document.getElementById('displayUserId');
+        const memberCountStatusEl = document.getElementById('memberCountStatus');
+        const memberForm = document.getElementById('memberForm');
+        const firstNameEl = document.getElementById('firstName');
+        const lastNameEl = document.getElementById('lastName');
+        const interestTextEl = document.getElementById('interestText');
+        const submitBtn = document.getElementById('submitBtn');
+        const formMessageEl = document.getElementById('formMessage');
+        const groupBtn = document.getElementById('groupBtn');
+        const loadingIndicatorEl = document.getElementById('loadingIndicator');
+        const groupResultsEl = document.getElementById('groupResults');
+        const completedMembersListEl = document.getElementById('completedMembersList'); 
+        
+        // --- Core Functions ---
+
+        /**
+         * Generic fetch utility with exponential backoff for API calls.
+         */
+        async function fetchWithBackoff(url, options) {
+            const maxRetries = 5;
+            let delay = 1000;
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errorBody = await response.text();
+                        throw new Error(`HTTP error! Status: ${response.status}. Body: ${errorBody}`);
+                    }
+                    return response.json();
+                } catch (error) {
+                    // Do not log retries as errors in the console as per instructions
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        /**
+         * Initializes Firebase and sets up authentication.
+         */
+        async function initializeAppAndAuth() {
+            if (!firebaseConfig || firebaseConfig.projectId === "YOUR_PROJECT_ID") {
+                console.error("Firebase config is missing or using placeholder values.");
+                displayUserIdEl.textContent = "SETUP REQUIRED";
+                formMessageEl.textContent = "🚨 Firebase setup required! Check console for instructions. 🚨";
+                formMessageEl.classList.add('text-red-500');
+                return;
+            }
+            
+            setLogLevel('Debug'); // Enable logging for debugging
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            
+            try {
+                // Use anonymous sign-in for public deployment
+                await signInAnonymously(auth);
+            } catch (error) {
+                console.error("Firebase Auth failed (Anonymously):", error);
+                // Fallback: If auth fails, use a random ID
+                userId = crypto.randomUUID();
+            }
+
+            // Set up Auth State Listener to ensure we have a valid userId
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    userId = user.uid;
+                } else if (!userId) {
+                    userId = crypto.randomUUID();
+                }
+                displayUserIdEl.textContent = userId;
+                if (db) {
+                    setupFirestoreListeners();
+                }
+            });
+        }
+        
+        /**
+         * Sets up the real-time listeners for member data and final results.
+         */
+        function setupFirestoreListeners() {
+            // 1. Listen for all member data
+            const membersQuery = collection(db, MEMBER_COLLECTION_PATH);
+            onSnapshot(membersQuery, (snapshot) => {
+                let profiles = [];
+                let userHasSubmitted = false;
+                
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    profiles.push(data);
+                    
+                    if (doc.id === userId) {
+                        userHasSubmitted = true;
+                        
+                        // Populate fields
+                        if (data.name) {
+                            const [firstName, lastName] = data.name.split(' ');
+                            firstNameEl.value = firstName || '';
+                            lastNameEl.value = lastName || '';
+                        }
+                        if (data.interestText) {
+                            interestTextEl.value = data.interestText;
+                        }
+
+                        // Disable form submission and provide feedback
+                        memberForm.classList.add('opacity-50', 'pointer-events-none');
+                        submitBtn.textContent = 'Profile Saved';
+                        submitBtn.disabled = true;
+                        formMessageEl.textContent = "Your profile is saved. Waiting for others...";
+                        formMessageEl.classList.remove('text-red-500');
+                        formMessageEl.classList.add('text-accent');
+                    }
+                });
+
+                updateMemberCount(profiles.length, userHasSubmitted);
+                renderCompletedMembersList(profiles);
+            });
+
+            // 2. Listen for the final grouping result
+            const resultDocRef = doc(db, GROUP_RESULT_DOC_PATH);
+            onSnapshot(resultDocRef, (docSnapshot) => {
+                if (docSnapshot.exists()) {
+                    renderGroupResults(docSnapshot.data().groups);
+                }
+            });
+        }
+
+        /**
+         * Renders the list of completed members on the right sidebar.
+         */
+        function renderCompletedMembersList(profiles) {
+            if (profiles.length === 0) {
+                completedMembersListEl.innerHTML = '<li class="text-gray-500 italic text-sm">No profiles submitted yet...</li>';
+                return;
+            }
+
+            profiles.sort((a, b) => a.name.localeCompare(b.name));
+
+            completedMembersListEl.innerHTML = profiles.map(member => `
+                <li class="flex justify-between items-center py-2 text-gray-700">
+                    <span class="font-medium truncate">${member.name}</span>
+                    <span class="text-accent ml-2">
+                        <!-- SVG Checkmark Icon -->
+                        <svg class="w-5 h-5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </span>
+                </li>
+            `).join('');
+        }
+
+
+        /**
+         * Updates the UI based on the current member count.
+         */
+        function updateMemberCount(count, userHasSubmitted) {
+            memberCountStatusEl.innerHTML = `<span class="text-secondary">${count}</span> / ${TARGET_MEMBERS} Members Entered`;
+            
+            if (count >= MIN_MEMBERS_FOR_GROUPING) {
+                groupBtn.disabled = false;
+                groupBtn.textContent = `Form Optimized Groups (${count} profiles ready)`;
+                
+                if (count >= TARGET_MEMBERS) {
+                     groupBtn.textContent = `Form Optimized Groups (All ${TARGET_MEMBERS} ready!)`;
+                }
+
+                if (groupResultsEl.innerHTML.trim() === '') {
+                    groupResultsEl.innerHTML = `<p class="text-lg font-medium text-center text-accent">🎉 ${count} members have entered data. Click the button above to start the AI analysis.</p>`;
+                }
+
+            } else {
+                groupBtn.disabled = true;
+                groupBtn.textContent = `Form Optimized Groups (Waiting for ${MIN_MEMBERS_FOR_GROUPING - count} more people...)`;
+                if (!userHasSubmitted) {
+                    groupResultsEl.innerHTML = '<p class="text-gray-500 text-sm italic text-center">Group formation requires at least 6 members.</p>';
+                }
+            }
+        }
+        
+        /**
+         * Saves the current user's profile data to Firestore.
+         */
+        memberForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const firstName = firstNameEl.value.trim();
+            const lastName = lastNameEl.value.trim();
+            const interestText = interestTextEl.value.trim();
+            
+            if (!firstName || !lastName) {
+                formMessageEl.textContent = "Please enter both your first and last name.";
+                formMessageEl.classList.remove('text-accent');
+                formMessageEl.classList.add('text-red-500');
+                return;
+            }
+
+            if (!interestText || interestText.length > MAX_INTEREST_LENGTH) {
+                formMessageEl.textContent = `Please enter your interests (max ${MAX_INTEREST_LENGTH} characters).`;
+                formMessageEl.classList.remove('text-accent');
+                formMessageEl.classList.add('text-red-500');
+                return;
+            }
+
+            if (!userId) {
+                formMessageEl.textContent = "Authentication is not ready. Please wait a moment and try again.";
+                formMessageEl.classList.add('text-red-500');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+            
+            const userDocRef = doc(db, MEMBER_COLLECTION_PATH, userId);
+            
+            try {
+                await setDoc(userDocRef, { 
+                    id: userId,
+                    name: `${firstName} ${lastName}`, // Combined name
+                    interestText: interestText, // Save the single string
+                    timestamp: new Date()
+                }, { merge: true });
+                
+                formMessageEl.textContent = "Profile saved successfully! Waiting for others...";
+                formMessageEl.classList.remove('text-red-500');
+                formMessageEl.classList.add('text-accent');
+
+            } catch (error) {
+                console.error("Error saving document:", error);
+                formMessageEl.textContent = "Failed to save profile. Please check console for errors.";
+                formMessageEl.classList.remove('text-accent');
+                formMessageEl.classList.add('text-red-500');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save My Profile';
+            }
+        });
+
+        // --- Gemini API Grouping Logic ---
+
+        window.formGroups = async function() {
+            if (apiKey === "YOUR_GEMINI_API_KEY_HERE" || !apiKey) {
+                groupResultsEl.innerHTML = `<p class="text-red-500 font-medium">🚨 Gemini API Key Missing! Please ensure the key is correctly set in the code.</p>`;
+                groupBtn.disabled = false;
+                return;
+            }
+
+            loadingIndicatorEl.classList.remove('hidden');
+            groupBtn.disabled = true;
+            groupResultsEl.innerHTML = '';
+            
+            try {
+                const membersQuerySnapshot = await getDocs(collection(db, MEMBER_COLLECTION_PATH));
+                
+                const userProfiles = membersQuerySnapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return {
+                        id: data.id,
+                        name: data.name,
+                        interestText: data.interestText
+                    };
+                });
+                
+                const currentCount = userProfiles.length;
+
+                if (currentCount < MIN_MEMBERS_FOR_GROUPING) {
+                    throw new Error(`Only ${currentCount} profiles found. Need a minimum of ${MIN_MEMBERS_FOR_GROUPING} to form ${NUMBER_OF_GROUPS} groups.`);
+                }
+
+                // 2. Prepare AI Request with instructions for Rationale and Tags
+                const systemPrompt = `You are a professional group organizer specializing in computer science teams. Your task is to analyze the following ${currentCount} user profiles and their detailed interests. You must form EXACTLY ${NUMBER_OF_GROUPS} groups using all the provided profiles. Groups may have unequal sizes, but every profile must be assigned to one group. The criterion for grouping is to maximize the **semantic similarity and specialization** of the 'interestText' within each group. Assign a descriptive 'groupName' that reflects the common, high-level specialization of the group (e.g., 'Advanced Cloud Security Architecture', 'Next-Generation AI Development').
+                
+                CRITICAL INSTRUCTIONS FOR JSON OUTPUT:
+                1. For each group, provide a concise 'rationale' (1-2 sentences) explaining the common theme or why these members are a good fit.
+                2. For each member, generate an array named 'tags' containing **exactly 3** strong keywords/tags that summarize their 'interestText'.
+
+                Output the result as a strict JSON array of the ${NUMBER_OF_GROUPS} groups.`;
+                
+                const userQuery = `User profiles for grouping:\n${JSON.stringify(userProfiles, null, 2)}`;
+                
+                // Define the JSON schema for the 6 groups, including Rationale and Tags
+                const groupSchema = {
+                    type: "ARRAY",
+                    description: "An array containing exactly 6 optimized groups.",
+                    items: {
+                        type: "OBJECT",
+                        properties: {
+                            "groupName": { "type": "STRING", "description": "A descriptive name for the group based on common specialized interests." },
+                            "rationale": { "type": "STRING", "description": "A 1-2 sentence explanation of the shared specialization theme for this group." },
+                            "members": {
+                                "type": "ARRAY",
+                                "description": "Member profiles belonging to this group.",
+                                "items": {
+                                    type: "OBJECT",
+                                    properties: {
+                                        "id": { "type": "STRING" },
+                                        "name": { "type": "STRING" },
+                                        "interestText": { "type": "STRING", "description": "The original free-form text input by the user." },
+                                        "tags": { 
+                                            "type": "ARRAY",
+                                            "description": "Exactly 3 keywords/tags that best summarize this member's interestText.",
+                                            "items": { "type": "STRING" }
+                                        }
+                                    },
+                                    "required": ["id", "name", "interestText", "tags"]
+                                }
+                            }
+                        },
+                        "required": ["groupName", "rationale", "members"]
+                    }
+                };
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    tools: [{ "google_search": {} }], 
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: groupSchema
+                    }
+                };
+
+                const result = await fetchWithBackoff(GEMINI_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) throw new Error("AI returned empty grouping data.");
+                
+                const finalGroups = JSON.parse(jsonText);
+                if (finalGroups.length !== NUMBER_OF_GROUPS) {
+                    throw new Error(`AI generated ${finalGroups.length} groups, not the required ${NUMBER_OF_GROUPS}.`);
+                }
+                
+                // 3. Save and Render Results
+                await setDoc(doc(db, GROUP_RESULT_DOC_PATH), { 
+                    groups: finalGroups,
+                    timestamp: new Date()
+                });
+
+            } catch (error) {
+                console.error("Group formation failed:", error);
+                groupResultsEl.innerHTML = `<p class="text-red-500 font-medium">An error occurred during group formation: ${error.message}. Please check console for details.</p>`;
+            } finally {
+                loadingIndicatorEl.classList.add('hidden');
+                const membersQuerySnapshot = await getDocs(collection(db, MEMBER_COLLECTION_PATH));
+                updateMemberCount(membersQuerySnapshot.docs.length, true);
+            }
+        };
+
+        /**
+         * Renders the final group results from Firestore, including rationale and tags.
+         */
+        function renderGroupResults(groups) {
+            let html = '<div class="space-y-8">';
+            html += '<p class="text-center text-xl font-bold text-secondary">🤖 Optimal Teams Generated 🚀</p>';
+
+            groups.forEach((group, index) => {
+                html += `
+                    <div class="bg-gray-50 p-5 rounded-2xl shadow-lg border-l-8 border-secondary">
+                        <h3 class="text-xl sm:text-2xl font-bold text-secondary mb-3">${index + 1}. ${group.groupName} <span class="text-base font-normal text-gray-600">(${group.members.length} members)</span></h3>
+                        
+                        <!-- NEW: Rationale Display -->
+                        <div class="bg-white p-3 rounded-xl border border-teal-200 mb-4 shadow-sm">
+                            <p class="text-sm font-bold text-teal-700">Grouping Rationale:</p>
+                            <p class="text-sm text-gray-700 italic mt-1">${group.rationale}</p>
+                        </div>
+                        
+                        <ul class="space-y-3 mt-4">
+                            ${group.members.map(member => `
+                                <li class="bg-white p-3 rounded-xl flex flex-col justify-between text-gray-700 border border-gray-200 shadow-md">
+                                    <span class="font-semibold text-primary">${member.name}</span>
+                                    
+                                    <!-- NEW: Tag Display -->
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        ${member.tags.map(tag => `
+                                            <span class="px-2 py-0.5 text-xs font-medium bg-indigo-100 text-indigo-700 rounded-full border border-indigo-200">${tag}</span>
+                                        `).join('')}
+                                    </div>
+                                    
+                                    <span class="text-xs italic text-gray-500 mt-2 pt-2 border-t border-gray-100">${member.interestText}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            groupResultsEl.innerHTML = html;
+        }
+
+        // Start the application
+        initializeAppAndAuth();
+    </script>
+</body>
+</html>
